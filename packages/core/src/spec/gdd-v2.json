@@ -1,0 +1,66 @@
+{
+  "id": "gdd-v2",
+  "title": "Game Design Document",
+  "docName": "GDD.md",
+  "sections": [
+    {
+      "id": "1", "title": "Overview", "extractName": "OVERVIEW",
+      "subsections": [
+        { "id": "1.1", "title": "Elevator Pitch & Concept", "extractName": "PITCH", "brief": "A concise summary of the game, its genre, unique selling points (USPs), and the core player fantasy." },
+        { "id": "1.2", "title": "Design Pillars", "extractName": "PILLARS", "brief": "Exactly three pillars that guide every development decision and prevent feature creep: Goal, Main Interaction, and Tension." },
+        { "id": "1.3", "title": "Target Audience & Platforms", "extractName": "AUDIENCE_PLATFORMS", "brief": "The intended player demographic, target hardware (PC, console, mobile), and technical specifications." },
+        { "id": "1.4", "title": "Scope & Non-Goals", "extractName": "SCOPE", "brief": "Explicit boundaries detailing what the game will not include to keep production realistic." }
+      ]
+    },
+    {
+      "id": "2", "title": "Core Gameplay & Mechanics", "extractName": "GAMEPLAY",
+      "subsections": [
+        { "id": "2.1", "title": "Core Gameplay Loop", "extractName": "CORE_LOOP", "brief": "The primary cycle of actions a player repeats." },
+        { "id": "2.2", "title": "Controls & Camera", "extractName": "CONTROLS", "brief": "Input mappings, responsiveness rules, and camera behavior." },
+        { "id": "2.3", "title": "Game Rules & Win/Loss Conditions", "extractName": "RULES", "brief": "How the player progresses, succeeds, fails, and interacts with game states." },
+        { "id": "2.4", "title": "Systems Breakdown", "extractName": "SYSTEMS", "childFolder": "systems", "childType": "system", "brief": "Detailed rules for movement, combat, physics, AI behavior, progression, and in-game economies." }
+      ]
+    },
+    {
+      "id": "3", "title": "World, Story & Characters", "extractName": "WORLD_STORY",
+      "subsections": [
+        { "id": "3.1", "title": "Setting & Lore", "extractName": "LORE", "childFolder": "lore", "childType": "lore", "brief": "The game's universe, atmosphere, history, and environmental storytelling." },
+        { "id": "3.2", "title": "Narrative Arc", "extractName": "STORY", "childFolder": "story", "childType": "chapter", "brief": "Plot summaries, pacing, dialogue structures, and major story beats." },
+        { "id": "3.3", "title": "Characters & Entities", "extractName": "CHARACTERS", "childFolder": "characters", "childType": "character", "brief": "Profiles, motivations, abilities, and visual references for protagonists, NPCs, and enemies." }
+      ]
+    },
+    {
+      "id": "4", "title": "Level Design & Content", "extractName": "LEVEL_DESIGN",
+      "subsections": [
+        { "id": "4.1", "title": "World Structure", "extractName": "WORLD", "childFolder": "locations", "childType": "location", "brief": "How levels, hubs, open-world zones, or procedural stages connect." },
+        { "id": "4.2", "title": "Level Flow & Pacing", "extractName": "LEVELS", "childFolder": "levels", "childType": "location", "brief": "Layouts, puzzles, enemy placement, and difficulty curves." },
+        { "id": "4.3", "title": "Items & Equipment", "extractName": "ITEMS", "childFolder": "items", "childType": "item", "brief": "Lists and stats for weapons, collectibles, power-ups, and consumables." }
+      ]
+    },
+    {
+      "id": "5", "title": "Aesthetics, Audio & UI", "extractName": "AESTHETICS",
+      "subsections": [
+        { "id": "5.1", "title": "Visual Art Direction", "extractName": "ART_DIRECTION", "brief": "Style guides, color palettes, lighting moods, and concept art references." },
+        { "id": "5.2", "title": "Audio & Music", "extractName": "AUDIO", "brief": "Soundscape direction, dynamic music triggers, voice acting needs, and sound effect lists." },
+        { "id": "5.3", "title": "User Interface (UI) & UX", "extractName": "UI_UX", "brief": "Wireframes and flowcharts for menus, HUD elements, inventory screens, and accessibility options." }
+      ]
+    },
+    {
+      "id": "6", "title": "Technical & Production Plan", "extractName": "PRODUCTION",
+      "subsections": [
+        { "id": "6.1", "title": "Technical Architecture", "extractName": "TECHNICAL", "brief": "Choice of game engine, networking/multiplayer requirements, and performance targets." },
+        { "id": "6.2", "title": "Asset Lists & Milestones", "extractName": "ASSETS_MILESTONES", "brief": "Inventories of required art, code, and audio assets alongside development timelines and monetization models." }
+      ]
+    }
+  ],
+  "deepen": {
+    "character": ["Name (full name, aliases or titles, role)", "Appearance (build, age, face, hair, distinguishing features)", "Outfit (clothing, colors, signature items, changes over the game)", "Personality (traits, how they speak and behave, what they want, what they fear)", "Abilities", "Story (backstory, then their arc during the game)", "Relationships (a table: Character - Relationship - How it plays out; must match the other character's doc)", "Visual Reference (feel touchstones)"],
+    "location": ["Name (name, aliases, type)", "Where (where it sits in the world)", "Look & Feel", "Who Lives or Rules Here", "History", "Layout & Encounters", "When the Player Gets Here"],
+    "faction": ["Name (name, aliases)", "Beliefs & Goals", "Leader", "Base", "Stance Toward the Player", "Relationships (a table: Faction - Relationship - How it plays out; must match the other faction's doc)"],
+    "lore": ["Name (name, aliases)", "What It Is", "Origin", "Who Has or Wants It", "Why It Matters"],
+    "item": ["Name (name, aliases)", "Category & Rarity", "Stats / Effect", "How Obtained", "Used For", "Upgrades"],
+    "system": ["Rules (concrete numbers)", "Inputs & Outputs", "How It Connects to Other Systems", "Tuning Values", "Edge Cases"],
+    "chapter": ["Summary", "Beats", "Characters Involved", "Where It Happens", "Player Goals", "How It Ends"],
+    "doc": ["Every point in the original brief, one level deeper", "Concrete numbers, names and lists where the doc has vague words"]
+  }
+}

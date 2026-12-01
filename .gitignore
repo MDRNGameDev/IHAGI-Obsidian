@@ -1,0 +1,11 @@
+node_modules/
+packages/obsidian/main.js
+*.map
+data.json
+.DS_Store
+
+# Supabase CLI
+server/supabase/.temp/
+server/supabase/.branches/
+server/.env
+release/

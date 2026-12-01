@@ -1,0 +1,48 @@
+# Builds the plugin when you push a version tag (e.g. 1.0.1, no "v") and creates a draft
+# GitHub release with main.js, manifest.json and styles.css attached. Review it, then publish.
+name: Release
+
+on:
+  push:
+    tags:
+      - "*.*.*"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: node scripts/release.mjs --check "${GITHUB_REF_NAME}"
+      - run: npm run build
+      - run: node scripts/release.mjs
+
+      # Proves the files were built from this repo (Obsidian's directory shows build provenance)
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release/main.js
+            release/manifest.json
+            release/styles.css
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --draft \
+            --generate-notes \
+            release/main.js release/manifest.json release/styles.css

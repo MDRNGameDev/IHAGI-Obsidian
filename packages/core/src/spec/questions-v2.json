@@ -1,0 +1,116 @@
+{
+  "id": "questions-v2",
+  "about": "Fixed questions for the static interview (Free tier, no API key). One list per GDD subsection, asked in order. 'label' is what the answer is filed under in GDD.md. 'options' are radio choices (the developer can always type their own). 'format': 'quote' writes the answer as a blockquote.",
+  "subsections": {
+    "1.1": [
+      { "id": "pitch", "label": "Pitch", "format": "quote", "question": "In one sentence, what's the game? This becomes your elevator pitch." },
+      { "id": "genre", "label": "Genre", "question": "What's the genre and sub-genre? (e.g. action RPG, souls-like)" },
+      { "id": "tone", "label": "Tone", "question": "What's the tone?", "options": ["Cozy and calm", "Dark and tense", "Lighthearted and funny", "Epic and dramatic"] },
+      { "id": "fantasy", "label": "Core fantasy", "question": "Finish the sentence: \"You get to feel like…\"" },
+      { "id": "usps", "label": "USPs", "multiline": true, "question": "What 3 to 5 things make it different from games like it? Name the games you're comparing it to." }
+    ],
+    "1.2": [
+      { "id": "goal", "label": "Goal", "question": "Pillar 1, Goal: what is the player trying to achieve? What does winning look like?" },
+      { "id": "interaction", "label": "Main Interaction", "question": "Pillar 2, Main Interaction: what does the player do over and over?" },
+      { "id": "tension", "label": "Tension", "question": "Pillar 3, Tension: what stops the player or makes it hard?" },
+      { "id": "conflict", "label": "When pillars conflict", "question": "When two pillars pull against each other, which one wins?", "options": ["Goal wins", "Main Interaction wins", "Tension wins"] }
+    ],
+    "1.3": [
+      { "id": "audience", "label": "Audience", "multiline": true, "question": "Who is the game for? Their age, the kind of player they are, and what they play now." },
+      { "id": "platforms", "label": "Platforms & input", "question": "Which platforms, and which input on each? (keyboard and mouse, controller, touch)" },
+      { "id": "specs", "label": "Hardware", "question": "What are the minimum and target hardware specs?" },
+      { "id": "session", "label": "Session length", "question": "How long is a typical play session?", "options": ["Under 15 minutes", "15 to 45 minutes", "1 to 2 hours", "Open-ended"] }
+    ],
+    "1.4": [
+      { "id": "nongoals", "label": "Non-goals", "multiline": true, "question": "What will the game deliberately NOT include? List the features, modes or content you're tempted by but cutting, and why." }
+    ],
+    "2.1": [
+      { "id": "loop", "label": "Loop", "question": "List the 2 to 4 actions of the core loop, in order. (e.g. explore, fight, loot, upgrade)" },
+      { "id": "earns", "label": "What a pass earns", "question": "What does one pass through the loop earn, and what pulls the player into the next one?" },
+      { "id": "looplength", "label": "Loop length", "question": "How long does one pass through the loop take?", "options": ["Under a minute", "1 to 5 minutes", "5 to 20 minutes", "Over 20 minutes"] },
+      { "id": "evolve", "label": "How the loop evolves", "question": "How is the loop different after 10 hours than in the first 10 minutes?" }
+    ],
+    "2.2": [
+      { "id": "controls", "label": "Controls", "multiline": true, "question": "Main controls on each platform, one action per line. (e.g. Jump: Space / A)" },
+      { "id": "responsive", "label": "Responsiveness", "question": "Any responsiveness rules, like input buffering, coyote time, cancel windows or aim assist?" },
+      { "id": "camera", "label": "Camera", "question": "What kind of camera?", "options": ["First-person", "Third-person", "Top-down", "Side-on (2D)", "Isometric"] },
+      { "id": "camcontrol", "label": "Camera control", "question": "Can the player control the camera? How?" }
+    ],
+    "2.3": [
+      { "id": "progress", "label": "Progression", "question": "How does the player progress through the game?" },
+      { "id": "win", "label": "Win condition", "question": "What are the win conditions? What does \"finished\" mean?" },
+      { "id": "failure", "label": "Failure State", "question": "Failure state: what happens when the player dies or fails a challenge? What do they lose, and where do they restart?", "options": ["Back to the last checkpoint, nothing else lost", "Lose some resources or currency, then restart nearby", "The run ends and starts over", "There is no failure state"] },
+      { "id": "saving", "label": "Saving", "question": "Saving: when and where can the player save? Is there autosave, and how many save slots?", "options": ["Save anywhere, any time", "Only at save points", "Checkpoints and autosave only", "No saving (each run is self-contained)"] },
+      { "id": "states", "label": "Game states", "multiline": true, "question": "Which game states exist (title, playing, paused, cutscene, game over…), and how does the player move between them?" }
+    ],
+    "2.4": [
+      { "id": "systems", "label": "Key systems", "multiline": true, "question": "List the key systems a player would describe to a friend. (movement, combat, crafting, stealth…)" },
+      { "id": "combat", "label": "Combat", "multiline": true, "question": "Combat rules: damage, health, hit reactions, status effects. Or write \"no combat\"." },
+      { "id": "ai", "label": "AI", "question": "How do enemies and NPCs behave?" },
+      { "id": "progression", "label": "Progression systems", "question": "Which progression systems are there? (levels, unlocks, skill trees…)" },
+      { "id": "economy", "label": "Economy", "question": "Economy: what currencies are there, where do they come from, and what are they spent on?" }
+    ],
+    "3.1": [
+      { "id": "setting", "label": "Setting", "multiline": true, "question": "Describe the world, its atmosphere, and the rules that make it different. (magic, technology, religion)" },
+      { "id": "history", "label": "History", "multiline": true, "question": "Which events in the world's history still matter during the game? List them in order." },
+      { "id": "factions", "label": "Factions", "multiline": true, "question": "Are there factions or cultures? List each one and what it wants." },
+      { "id": "envstory", "label": "Environmental storytelling", "question": "How does the environment tell the story?" }
+    ],
+    "3.2": [
+      { "id": "focus", "label": "Focus", "question": "Is the game story-led, mechanics-led, or both equally?", "options": ["Story-led", "Mechanics-led", "Story and mechanics equally"] },
+      { "id": "premise", "label": "Premise", "question": "Premise: who is the player, and what starts the story?" },
+      { "id": "plot", "label": "Plot", "multiline": true, "question": "Plot outline: the acts or chapters and their major beats, one per line." },
+      { "id": "dialogue", "label": "Dialogue", "question": "How does dialogue work?", "options": ["Linear conversations", "Branching, with consequences", "Short barks only", "No dialogue"] },
+      { "id": "endings", "label": "Endings & theme", "question": "How many endings are there, and what decides them? What's the central theme?" }
+    ],
+    "3.3": [
+      { "id": "protagonist", "label": "Protagonist", "multiline": true, "question": "Protagonist: their name, who they are, what they want, their abilities and what they look like." },
+      { "id": "antagonist", "label": "Antagonist", "multiline": true, "question": "Antagonist or opposing force: who or what is it, and what does it want?" },
+      { "id": "cast", "label": "Other characters", "multiline": true, "question": "Other named characters, one per line with their role. (e.g. Ivo: companion, fixes your gear)" },
+      { "id": "enemies", "label": "Enemies", "multiline": true, "question": "Enemy types, one per line, with how they behave and where they appear." }
+    ],
+    "4.1": [
+      { "id": "structure", "label": "Structure", "question": "How is the world structured?", "options": ["Linear levels", "A hub with levels", "Open world", "Procedural stages"] },
+      { "id": "areas", "label": "Areas", "multiline": true, "question": "List the levels, zones or hubs, one per line, and what unlocks each." },
+      { "id": "connect", "label": "Connections", "question": "How do the areas connect, and in what order does the player go through them?" }
+    ],
+    "4.2": [
+      { "id": "layouts", "label": "Levels", "multiline": true, "question": "For each level or zone: its layout, its purpose, its puzzles and where the enemies are." },
+      { "id": "puzzles", "label": "Puzzles", "question": "What kinds of puzzles are there, how many, and where?" },
+      { "id": "difficulty", "label": "Difficulty curve", "question": "How does the difficulty change across the whole game?" }
+    ],
+    "4.3": [
+      { "id": "categories", "label": "Categories", "question": "Which item categories are there (weapons, consumables, key items…), and roughly how many per rarity?" },
+      { "id": "items", "label": "Items", "multiline": true, "question": "Items you already have in mind, one per line: name, effect or stats, and how it's obtained." },
+      { "id": "inventory", "label": "Inventory & upgrades", "question": "Are there inventory limits? Can items be upgraded or combined?" }
+    ],
+    "5.1": [
+      { "id": "style", "label": "Style", "question": "What's the art style?", "options": ["2D pixel art", "2D hand-drawn", "3D stylized", "3D realistic"] },
+      { "id": "palette", "label": "Palette", "multiline": true, "question": "List the main colors, with hex codes if you have them, and what each one is used for." },
+      { "id": "mood", "label": "Lighting & mood", "question": "What are the lighting and mood, how does the look change across areas, and how should animation feel?" },
+      { "id": "refs", "label": "Touchstones", "question": "Name 2 or 3 references for the feel. (games, films, art)" }
+    ],
+    "5.2": [
+      { "id": "music", "label": "Music", "question": "What genre of music, with which instruments?" },
+      { "id": "dynamic", "label": "Dynamic music", "question": "What changes the music? (combat, area, danger, story moments)" },
+      { "id": "voice", "label": "Voice acting", "question": "How much voice acting?", "options": ["Full voice acting", "Key scenes only", "Short barks only", "None"] },
+      { "id": "sfx", "label": "Sound", "multiline": true, "question": "What's the one sound that defines the game? List the other key sound effects too." }
+    ],
+    "5.3": [
+      { "id": "menus", "label": "Menu flow", "question": "What's the menu flow? (title, main menu, settings…)" },
+      { "id": "hud", "label": "HUD", "question": "What's on the HUD, and where does each element sit?" },
+      { "id": "inventoryui", "label": "Inventory screen", "question": "How is the inventory screen laid out?" },
+      { "id": "access", "label": "Accessibility", "question": "Which accessibility options? (remapping, subtitles, colorblind modes, difficulty assists, text size)" }
+    ],
+    "6.1": [
+      { "id": "engine", "label": "Engine", "question": "Which engine, and why?" },
+      { "id": "multiplayer", "label": "Multiplayer", "question": "Single-player or multiplayer?", "options": ["Single-player only", "Local multiplayer", "Online multiplayer"] },
+      { "id": "perf", "label": "Performance targets", "question": "Performance targets per platform: frame rate, resolution and load times." }
+    ],
+    "6.2": [
+      { "id": "assets", "label": "Assets", "multiline": true, "question": "Which art, code and audio assets will you need, with rough counts?" },
+      { "id": "milestones", "label": "Milestones", "multiline": true, "question": "Milestones and target dates: prototype, vertical slice, alpha, beta, launch." },
+      { "id": "monetization", "label": "Monetization", "question": "What's the monetization model and price?", "options": ["Premium (one price)", "Premium plus DLC", "Free-to-play", "Not decided yet"] }
+    ]
+  }
+}

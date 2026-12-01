@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": { "@ihagi/core": ["../core/src/index.ts"] }
+  },
+  "include": ["src/**/*.ts", "../core/src/spec/md.d.ts"]
+}

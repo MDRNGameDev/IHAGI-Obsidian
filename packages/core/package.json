@@ -1,0 +1,11 @@
+{
+  "name": "@ihagi/core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Platform-free core for I Have a Game Idea: GDD layout, interview engine, doc tree, extract/regenerate, linking and both-sides checks.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "test": "tsx --import ./test/md-setup.mjs --test test/*.test.ts"
+  }
+}

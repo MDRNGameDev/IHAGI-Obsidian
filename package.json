@@ -1,0 +1,20 @@
+{
+  "name": "i-have-a-game-idea",
+  "private": true,
+  "description": "I Have a Game Idea: an Obsidian plugin that turns a game braindump into a GDD and a linked wiki, plus its Pro server.",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w packages/obsidian",
+    "dev": "npm run dev -w packages/obsidian",
+    "test": "npm test -w packages/core",
+    "typecheck": "tsc -noEmit -p packages/core && tsc -noEmit -p packages/obsidian",
+    "release": "npm run build && node scripts/release.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}
