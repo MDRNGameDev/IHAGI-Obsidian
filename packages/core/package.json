@@ -1,6 +1,6 @@
 {
   "name": "@ihagi/core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Platform-free core for I Have a Game Idea: GDD layout, interview engine, doc tree, extract/regenerate, linking and both-sides checks.",
   "main": "src/index.ts",

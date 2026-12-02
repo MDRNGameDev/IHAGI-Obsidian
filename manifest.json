@@ -1,7 +1,7 @@
 {
   "id": "i-have-a-game-idea",
   "name": "I Have a Game Idea",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.7.2",
   "description": "Turn a messy game braindump into a full Game Design Document through a guided interview, then extract any section into its own linked doc.",
   "author": "MDRN_ Game Dev",
