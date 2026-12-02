@@ -42,10 +42,6 @@ if (bump !== undefined) {
   }
   manifest.version = bump;
   write(manifestPath, manifest);
-  const versionsPath = join(plugin, "versions.json");
-  const versions = existsSync(versionsPath) ? read(versionsPath) : {};
-  versions[bump] = manifest.minAppVersion;
-  write(versionsPath, versions);
   for (const pkg of ["packages/obsidian/package.json", "packages/core/package.json"]) {
     const p = join(root, pkg);
     const j = read(p);
@@ -53,6 +49,14 @@ if (bump !== undefined) {
     write(p, j);
   }
   console.log(`Version set to ${bump}.`);
+}
+
+// versions.json always maps this version to the manifest's minAppVersion, so raising it is never missed.
+const versionsPath = join(plugin, "versions.json");
+const versions = existsSync(versionsPath) ? read(versionsPath) : {};
+if (versions[manifest.version] !== manifest.minAppVersion) {
+  versions[manifest.version] = manifest.minAppVersion;
+  write(versionsPath, versions);
 }
 
 // Root copies for Obsidian's directory
