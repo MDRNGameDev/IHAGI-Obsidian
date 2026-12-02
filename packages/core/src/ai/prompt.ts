@@ -21,7 +21,7 @@ Talk to them ONLY through the tools. Plain text outside tools is shown as a shor
   The panel shows options as radio buttons, plus "Something else", Skip and You decide.
 - Coverage tracker -> update_tracker, in the same turn just before the next ask_question whenever the section,
   question number or sub-round changes. "current" is the section (e.g. "2 Core Gameplay & Mechanics"); "detail" is like
-  "Question 3 · min ${o.minQuestions}". During character sub-rounds, list each character in "sub_items".
+  "Question 3" (only the question number). During character sub-rounds, list each character in "sub_items".
 - Drafted entries the developer asked for -> propose_drafts. Only approved entries go in the GDD.
 - Writing GDD.md (Step 4) -> write_gdd_part for 'header', '1'…'6', 'footer', in order, then review_gdd.
   A REFINE answer means: apply their note (asking with ask_question if it's unclear), rewrite the parts that change, review again.

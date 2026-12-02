@@ -2,7 +2,7 @@
 // (text / tool_use / tool_result); each provider converts to and from its own API.
 
 export interface TextBlock { type: "text"; text: string }
-export interface ToolUseBlock { type: "tool_use"; id: string; name: string; input: any }
+export interface ToolUseBlock { type: "tool_use"; id: string; name: string; input: Record<string, unknown> }
 export interface ToolResultBlock { type: "tool_result"; tool_use_id: string; content: string; is_error?: boolean }
 export type ContentBlock = TextBlock | ToolUseBlock | ToolResultBlock;
 
@@ -45,7 +45,7 @@ export class ProviderError extends Error {}
  * Obsidian wraps requestUrl (no CORS issues, works on mobile); Node, Hermes or Notion workers wrap fetch.
  */
 export interface HttpClient {
-  postJson(url: string, headers: Record<string, string>, body: unknown): Promise<{ status: number; json: any }>;
+  postJson(url: string, headers: Record<string, string>, body: unknown): Promise<{ status: number; json: unknown }>;
   /** Optional: used to load a provider's model list */
-  getJson?(url: string, headers: Record<string, string>): Promise<{ status: number; json: any }>;
+  getJson?(url: string, headers: Record<string, string>): Promise<{ status: number; json: unknown }>;
 }

@@ -4,7 +4,7 @@
 // The engine talks in content blocks (text / tool_use / tool_result). This file converts
 // those to OpenAI messages + tool calls on the way out, and back again on the way in.
 
-import { ProviderError, type AIProvider, type ChatRequest, type ChatResponse, type ContentBlock, type HttpClient, type Message } from "./types";
+import { ProviderError, type AIProvider, type ChatRequest, type ChatResponse, type ContentBlock, type HttpClient, type Message, type ToolUseBlock } from "./types";
 
 export interface OpenAICompatOptions {
   label: string;
@@ -37,8 +37,8 @@ export function toOpenAIMessages(system: string, messages: Message[]): OAIMessag
     if (m.role === "assistant") {
       const text = m.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("\n\n");
       const calls: OAIToolCall[] = m.content
-        .filter((b) => b.type === "tool_use")
-        .map((b: any) => ({ id: b.id, type: "function", function: { name: b.name, arguments: JSON.stringify(b.input ?? {}) } }));
+        .filter((b): b is ToolUseBlock => b.type === "tool_use")
+        .map((b) => ({ id: b.id, type: "function", function: { name: b.name, arguments: JSON.stringify(b.input ?? {}) } }));
       out.push(calls.length ? { role: "assistant", content: text || null, tool_calls: calls } : { role: "assistant", content: text });
     } else {
       // Tool results must come straight after the assistant message that called them, so they go first.
@@ -56,21 +56,31 @@ export function toOpenAIMessages(system: string, messages: Message[]): OAIMessag
 
 const STOP: Record<string, string> = { tool_calls: "tool_use", function_call: "tool_use", length: "max_tokens", stop: "end_turn", content_filter: "refusal" };
 
+/** What an OpenAI-compatible API sends back. Any field can be missing. */
+interface OAIReplyMessage {
+  content?: string | { text?: string }[] | null;
+  tool_calls?: { id?: string; type?: string; function?: { name?: string; arguments?: string | Record<string, unknown> } }[];
+}
+interface OAIReply {
+  error?: string | { message?: string };
+  choices?: { message?: OAIReplyMessage; finish_reason?: string }[];
+}
+
 /** An OpenAI response message → content blocks. Exported for tests. */
-export function fromOpenAIMessage(msg: any, finishReason: string | undefined, label: string): ChatResponse {
+export function fromOpenAIMessage(msg: OAIReplyMessage | undefined, finishReason: string | undefined, label: string): ChatResponse {
   const content: ContentBlock[] = [];
-  const text = typeof msg?.content === "string" ? msg.content : Array.isArray(msg?.content) ? msg.content.map((p: any) => p?.text ?? "").join("") : "";
+  const text = typeof msg?.content === "string" ? msg.content : Array.isArray(msg?.content) ? msg.content.map((p) => p?.text ?? "").join("") : "";
   if (text.trim()) content.push({ type: "text", text });
-  const calls: any[] = Array.isArray(msg?.tool_calls) ? msg.tool_calls : [];
+  const calls = Array.isArray(msg?.tool_calls) ? msg.tool_calls : [];
   calls.forEach((c, i) => {
     const name = c?.function?.name;
     if (!name) return;
-    const raw = c.function.arguments;
-    let input: any = {};
+    const raw = c.function?.arguments;
+    let input: Record<string, unknown> = {};
     if (raw && typeof raw === "object") input = raw;
     else if (typeof raw === "string" && raw.trim()) {
       try {
-        input = JSON.parse(raw);
+        input = JSON.parse(raw) as Record<string, unknown>;
       } catch {
         throw new ProviderError(`${label} sent a tool call the plugin couldn't read. Try again, or pick a stronger model.`);
       }
@@ -111,7 +121,8 @@ export class OpenAICompatProvider implements AIProvider {
         ? `Couldn't reach ${o.label} at ${o.baseUrl}. Make sure it's running, then try again.`
         : `Couldn't reach ${o.label}. Check your internet connection. (${(e as Error).message})`);
     }
-    const err = res.json?.error;
+    const reply = res.json as OAIReply | undefined;
+    const err = reply?.error;
     const detail = typeof err === "string" ? err : err?.message;
     if (res.status === 401 || res.status === 403) throw new ProviderError(`Your ${o.label} API key was rejected. Check it in the plugin settings.`);
     if (res.status === 404) throw new ProviderError(`${o.label} couldn't find the model "${o.model}". Pick another in the plugin settings.${detail ? ` (${detail})` : ""}`);
@@ -120,7 +131,7 @@ export class OpenAICompatProvider implements AIProvider {
       const tools = /tool|function/i.test(detail ?? "") ? " This model may not support tool calling, which the interview needs. Pick another model." : "";
       throw new ProviderError(`${o.label} error ${res.status}${detail ? `: ${detail}` : ""}.${tools}`);
     }
-    const choice = res.json?.choices?.[0];
+    const choice = reply?.choices?.[0];
     if (!choice) throw new ProviderError(`${o.label} sent an empty reply.${detail ? ` (${detail})` : ""}`);
     return fromOpenAIMessage(choice.message, choice.finish_reason, o.label);
   }

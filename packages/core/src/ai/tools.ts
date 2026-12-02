@@ -54,7 +54,7 @@ export const TOOLS: ToolDef[] = [
         done: strArr,
         current: str,
         pending: strArr,
-        detail: { type: "string", description: "e.g. 'Question 3 · min 4'" },
+        detail: { type: "string", description: "The question number only, e.g. 'Question 3'" },
         sub_items: {
           type: "array",
           description: "Sub-rounds inside the current doc (characters, locations, factions, lore items)",

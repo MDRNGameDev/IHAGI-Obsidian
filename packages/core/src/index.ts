@@ -14,6 +14,7 @@ export * from "./ai/scripted";
 export * from "./doc/tree";
 export * from "./doc/blocks";
 export * from "./doc/extract";
+export * from "./doc/merge";
 export * from "./doc/regenerate";
 export * from "./linking/frontmatter";
 export * from "./linking/linker";

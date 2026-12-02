@@ -53,8 +53,6 @@ export function resolveTarget(target: string, folder: string, docPaths: Set<stri
   return byName.length === 1 ? byName[0] : null;
 }
 
-const WIKILINK = /(\\?)\[\[([^\]]+?)\]\]/g;
-
 /** Rewrite Claude's game-relative wikilinks ([[MECHANICS]], [[characters/WREN|Wren]]) to full vault paths. */
 export function normalizeLinks(md: string, folder: string, docPaths: Set<string>): string {
   return md.replace(/\[\[([^\]]+?)\]\]/g, (whole, inner: string) => {

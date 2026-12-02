@@ -4,8 +4,8 @@
 import { apiVersion, Platform } from "obsidian";
 import type { PluginSettings } from "./settings";
 
-/** Set this to "owner/repo" once the plugin's GitHub repo is public; until then reports go by email. */
-export const GITHUB_REPO = "";
+/** The plugin's GitHub repo: Report an issue opens a new issue here (email if this is ever empty). */
+export const GITHUB_REPO = "MDRNGameDev/IHAGI-Obsidian";
 export const SUPPORT_EMAIL = "themoderngamedev@gmail.com";
 export const DOCS_URL = "https://www.ihaveagameidea.com/docs/";
 

@@ -90,8 +90,9 @@ const headers = (accessToken?: string): Record<string, string> => ({
   ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
 });
 
-function errorText(json: any, fallback: string): string {
-  const msg = json?.error_description ?? json?.msg ?? json?.message ?? json?.error;
+function errorText(json: unknown, fallback: string): string {
+  const j = json as { error_description?: unknown; msg?: unknown; message?: unknown; error?: unknown } | undefined;
+  const msg = j?.error_description ?? j?.msg ?? j?.message ?? j?.error;
   return typeof msg === "string" && msg ? msg : fallback;
 }
 
@@ -103,7 +104,18 @@ async function post(http: HttpClient, path: string, body: unknown, accessToken?:
   }
 }
 
-export function parseSession(json: any, now: number = Date.now()): AuthSession {
+/** Supabase's session reply. Any field can be missing. */
+interface SessionReply {
+  access_token?: string; refresh_token?: string; expires_at?: unknown; expires_in?: unknown;
+  user?: {
+    id?: unknown; email?: string;
+    user_metadata?: { email?: string; full_name?: string; name?: string; user_name?: string; avatar_url?: string; picture?: string };
+    app_metadata?: { provider?: string };
+  };
+}
+
+export function parseSession(reply: unknown, now: number = Date.now()): AuthSession {
+  const json = reply as SessionReply | undefined;
   if (!json?.access_token || !json?.refresh_token || !json?.user?.id) throw new AuthError("The sign-in service sent an incomplete reply. Try again.");
   const u = json.user;
   const meta = u.user_metadata ?? {};

@@ -9,7 +9,9 @@
     "build": "tsc -noEmit -p . && node esbuild.config.mjs production"
   },
   "dependencies": {
-    "@ihagi/core": "*"
+    "@ihagi/core": "*",
+    "@codemirror/state": "^6.5.0",
+    "@codemirror/view": "^6.38.0"
   },
   "devDependencies": {
     "builtin-modules": "^4.0.0",

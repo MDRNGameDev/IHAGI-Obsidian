@@ -26,7 +26,12 @@ export function formEncode(obj: Record<string, unknown>, prefix = ""): string {
 }
 
 export class StripeError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public code?: string, public param?: string) { super(message); }
+}
+
+/** A customer ID Stripe doesn't know, e.g. one saved in test mode, now that the keys are live. */
+export function isMissingCustomer(e: unknown): boolean {
+  return e instanceof StripeError && e.code === "resource_missing" && (e.param === "customer" || /no such customer/i.test(e.message));
 }
 
 export async function stripe(secretKey: string, method: "GET" | "POST", path: string, body?: Record<string, unknown>): Promise<any> {
@@ -36,7 +41,7 @@ export async function stripe(secretKey: string, method: "GET" | "POST", path: st
     body: method === "POST" ? formEncode(body ?? {}) : undefined,
   });
   const json = await res.json().catch(() => null);
-  if (!res.ok) throw new StripeError(res.status, json?.error?.message ?? `Stripe error ${res.status}`);
+  if (!res.ok) throw new StripeError(res.status, json?.error?.message ?? `Stripe error ${res.status}`, json?.error?.code, json?.error?.param);
   return json;
 }
 

@@ -1,4 +1,5 @@
 import { ItemView, MarkdownRenderer, Menu, setIcon, WorkspaceLeaf } from "obsidian";
+import { busy } from "./busy";
 import { compactDiff, lineDiff, type DocChange, type PanelState, type Session, type Tracker } from "@ihagi/core";
 import { imageInput } from "./modals";
 
@@ -34,11 +35,11 @@ export interface HomeActions {
 export type JobScreen =
   | { kind: "working"; title: string; label: string }
   | { kind: "error"; title: string; message: string; retry?: () => void }
-  | { kind: "preview"; title: string; intro: string; changes: DocChange[]; issues: string[]; applyLabel: string; onApply: (paths: string[]) => void }
+  | { kind: "preview"; title: string; intro: string; changes: DocChange[]; issues: string[]; applyLabel: string; onApply: (paths: string[]) => void | Promise<void> }
   | { kind: "done"; title: string; text: string; actions: { label: string; primary?: boolean; run: () => void }[] };
 
 type FormMode =
-  | { kind: "braindump"; title: string; text: string; cover?: File | null; onSubmit: (title: string, text: string, cover: File | null) => void; onUseNote: () => void }
+  | { kind: "braindump"; title: string; text: string; cover?: File | null; onSubmit: (title: string, text: string, cover: File | null) => void | Promise<void>; onUseNote: () => void | Promise<void> }
   | { kind: "update"; game: string; onSubmit: (text: string) => void }
   | { kind: "job"; screen: JobScreen };
 
@@ -217,7 +218,8 @@ export class InterviewView extends ItemView {
     const left = top.createDiv("ihagi-row ihagi-left");
     homeButton(left, () => this.showHome(), "Home (your progress is saved)");
     left.createSpan({ cls: "ihagi-kicker", text: t?.current ? t.current : s.file.title });
-    if (t?.detail) top.createSpan({ cls: "ihagi-muted", text: t.detail });
+    const detail = cleanDetail(t?.detail);
+    if (detail) top.createSpan({ cls: "ihagi-muted", text: detail });
     if (t) {
       const total = t.done.length + 1 + t.pending.length;
       const bar = h.createDiv({ cls: "ihagi-progress", attr: { role: "progressbar", "aria-label": "Interview progress", "aria-valuemin": "0", "aria-valuemax": String(total), "aria-valuenow": String(t.done.length) } });
@@ -281,7 +283,7 @@ export class InterviewView extends ItemView {
     b.createEl("p", { cls: "ihagi-muted ihagi-small", text: "Tip: dictation works. Just talk it through." });
     let cover: File | null = form.cover ?? null;
     const coverWrap = b.createDiv("ihagi-field");
-    coverWrap.createEl("span", { cls: "ihagi-field-label", text: "Cover art (optional)" });
+    coverWrap.createSpan({ cls: "ihagi-field-label", text: "Cover art (optional)" });
     const coverRow = coverWrap.createDiv("ihagi-row");
     const coverName = coverRow.createSpan({ cls: "ihagi-muted ihagi-small", text: cover ? cover.name : "Shown on the game's card in your Games gallery." });
     imageInput(coverRow, "Choose image", (f) => { cover = f; form.cover = f; coverName.setText(f.name); });
@@ -292,11 +294,18 @@ export class InterviewView extends ItemView {
       button(box.createDiv("ihagi-row-buttons"), "Open settings", false, () => this.openSettings());
     }
     const f = root.createDiv("ihagi-footer");
-    button(f, "Use a note instead", false, () => form.onUseNote());
-    const read = button(f, this.staticMode() ? "Start interview" : "Read my idea", true, () => {
-      if (this.keyProblem()) return;
+    button(f, "Use a note instead", false, () => void form.onUseNote());
+    const startLabel = this.staticMode() ? "Starting…" : "Reading your idea…";
+    const read = button(f, this.staticMode() ? "Start interview" : "Read my idea", true, async () => {
+      if (this.keyProblem() || read.disabled) return;
       if (!dump.value.trim()) return dump.focus();
-      form.onSubmit(titleIn.value.trim() || "Untitled game", dump.value, cover);
+      const done = busy(read, startLabel);
+      try {
+        await form.onSubmit(titleIn.value.trim() || "Untitled game", dump.value, cover);
+      } finally {
+        // The panel usually moves on to the interview; if it stayed here (e.g. an error), give the button back.
+        if (read.isConnected) done();
+      }
     });
     if (problem) {
       read.disabled = true;
@@ -359,7 +368,10 @@ export class InterviewView extends ItemView {
     const name = `q-${st.toolId}`;
     let chosen: string | null = null;
     const opts = b.createDiv("ihagi-options");
-    const rec = st.options.findIndex((o) => o.recommended);
+    // Reopened with Back: start from what they answered before, else from the recommended option.
+    const prev = st.previous && !/^(SKIPPED|YOU_DECIDE|PROCEED)$/.test(st.previous) ? st.previous : undefined;
+    const prevIdx = prev ? st.options.findIndex((o) => o.label === prev) : -1;
+    const rec = prev ? prevIdx : st.options.findIndex((o) => o.recommended);
     st.options.forEach((o, idx) => {
       const lab = opts.createEl("label", { cls: "ihagi-opt" });
       const r = lab.createEl("input", { type: "radio", attr: { name } });
@@ -380,9 +392,19 @@ export class InterviewView extends ItemView {
       if (st.options.length) wrap.createSpan({ text: "Something else" });
       other = wrap.createEl("textarea", { attr: { rows: st.options.length ? "2" : st.multiline ? "7" : "4", placeholder: st.options.length ? "Type your own answer" : "Type your answer", "aria-label": "Your own answer" } });
       other.oninput = () => { if (r && other!.value) { r.checked = true; chosen = null; } };
+      if (prev && prevIdx < 0) {
+        other.value = prev;
+        if (r) { r.checked = true; chosen = null; lab.addClass("selected"); }
+      }
     }
     const f = root.createDiv("ihagi-footer");
     const row = f.createDiv("ihagi-row-buttons");
+    if (st.canGoBack) {
+      const back = row.createEl("button", { cls: "ihagi-back", attr: { "aria-label": "Back to the previous question", title: "Back to the previous question" } });
+      setIcon(back, "arrow-left");
+      back.createSpan({ text: "Back" });
+      back.onclick = () => void s.back();
+    }
     button(row, "Skip", false, () => void s.answer("SKIPPED"), "Written into the doc as [O]");
     const isStatic = s.file.mode === "static";
     if (!isStatic) button(row, "You decide", false, () => void s.answer("YOU_DECIDE"), "The AI picks; marked [A]");
@@ -526,16 +548,17 @@ export class InterviewView extends ItemView {
       const txt = lab.createSpan();
       txt.createEl("b", { text: c.path });
       txt.createSpan({ cls: "ihagi-muted ihagi-small", text: ` · ${c.before ? c.summary : "new doc"}` });
-      if (c.before) renderDiff(det, c);
+      if (c.removed) det.createEl("p", { cls: "ihagi-muted ihagi-small", text: "Its text is in the merged doc above, so nothing is lost." });
+      else if (c.before) renderDiff(det, c);
       else {
         const prev = det.createDiv("ihagi-preview markdown-rendered");
         void MarkdownRenderer.render(this.app, c.after, prev, "", this);
       }
     }
-    (b.querySelector("details") as HTMLDetailsElement | null)?.setAttr("open", "");
+    b.querySelector<HTMLDetailsElement>("details")?.setAttr("open", "");
     const f = root.createDiv("ihagi-footer");
     button(f, "Cancel", false, () => this.showHome());
-    const go = button(f, `${j.applyLabel} (${apply.size} of ${j.changes.length})`, true, () => j.onApply([...apply]));
+    const go = button(f, `${j.applyLabel} (${apply.size} of ${j.changes.length})`, true, () => void j.onApply([...apply]));
   }
 
   private renderPreview(root: HTMLElement, st: Extract<PanelState, { kind: "preview" }>, s: Session) {
@@ -570,7 +593,7 @@ export class InterviewView extends ItemView {
       txt.createSpan({ cls: "ihagi-muted ihagi-small", text: ` · ${c.before ? c.summary : "new doc"}` });
       renderDiff(det, c);
     }
-    (b.querySelector("details") as HTMLDetailsElement | null)?.setAttr("open", "");
+    b.querySelector<HTMLDetailsElement>("details")?.setAttr("open", "");
     b.createEl("p", { cls: "ihagi-muted ihagi-small", text: s.file.kind === "update" ? "Applied changes are logged in UPDATES.md." : "" });
     const f = root.createDiv("ihagi-footer");
     button(f, "Cancel", false, () => void s.applyChanges([]));
@@ -608,7 +631,7 @@ export class InterviewView extends ItemView {
 
 // ---------------------------------------------------------------- helpers
 
-function button(parent: HTMLElement, text: string, primary: boolean, onClick: () => void, title?: string): HTMLButtonElement {
+function button(parent: HTMLElement, text: string, primary: boolean, onClick: () => unknown, title?: string): HTMLButtonElement {
   const b = parent.createEl("button", { text, cls: primary ? "mod-cta" : "" });
   if (title) b.setAttr("title", title);
   b.onclick = onClick;
@@ -633,7 +656,7 @@ function field(parent: HTMLElement, label: string, tag: "input" | "textarea"): H
   const wrap = parent.createDiv("ihagi-field");
   const id = `ihagi-f${++fieldId}`;
   wrap.createEl("label", { text: label, attr: { for: id } });
-  return wrap.createEl(tag, { attr: { id } }) as HTMLInputElement | HTMLTextAreaElement;
+  return tag === "input" ? wrap.createEl("input", { attr: { id } }) : wrap.createEl("textarea", { attr: { id } });
 }
 
 function renderDiff(parent: HTMLElement, c: DocChange) {
@@ -646,10 +669,16 @@ function renderDiff(parent: HTMLElement, c: DocChange) {
   }
 }
 
+/** Drops "· min 4" from a question count, for sessions saved before it was removed. */
+function cleanDetail(d?: string): string | undefined {
+  return d?.replace(/\s*[·•,-]?\s*min(imum)?\s*\d+\s*$/i, "").trim() || undefined;
+}
+
 function statusText(t: Tracker | undefined, st: PanelState): string {
   if (st.kind === "finished") return "";
   if (!t) return "Game idea";
-  return `${t.current}${t.detail ? " · " + t.detail.replace(/^Question /, "Q") : ""}`;
+  const detail = cleanDetail(t.detail);
+  return `${t.current}${detail ? " · " + detail.replace(/^Question /, "Q") : ""}`;
 }
 
 /**

@@ -14,7 +14,7 @@ function coverFile(app: App, folder: string): TFile | null {
 export async function setCoverLink(app: App, folder: string, title: string, link: string | null): Promise<void> {
   const gdd = app.vault.getAbstractFileByPath(normalizePath(`${folder}/GDD.md`));
   if (!(gdd instanceof TFile)) return;
-  await app.fileManager.processFrontMatter(gdd, (fm) => {
+  await app.fileManager.processFrontMatter(gdd, (fm: Record<string, unknown>) => {
     fm.game = title;
     if (link) fm.cover = link;
     else delete fm.cover;

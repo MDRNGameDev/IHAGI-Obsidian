@@ -85,7 +85,7 @@ function tableRows(text: string): string[][] {
     .slice(1)
     .filter((l) => !/^\s*\|?\s*:?-{2,}/.test(l))
     // Split on pipes that are not escaped (\| is the alias pipe inside wikilinks in tables).
-    .map((l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim()));
+    .map((l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("\\|").join("\uE000").split("|").map((c) => c.split("\uE000").join("\\|").trim()));
 }
 
 export interface CheckOptions {

@@ -1,8 +1,9 @@
-import { App, Notice, Platform, PluginSettingTab, Setting } from "obsidian";
+import { App, ButtonComponent, Notice, Platform, PluginSettingTab, Setting } from "obsidian";
 import type IHaveAGameIdeaPlugin from "../main";
 import { PROVIDERS, emptyProUsage, fraction, listModels, providerModel, providerPreset, remaining, resetLabel, type ProviderId, type UsageMeter } from "@ihagi/core";
 import { obsidianHttp } from "../platform";
 import { pick } from "./modals";
+import { busy } from "./busy";
 import { DOCS_URL, issueDetails, issueUrl } from "../report";
 
 export class SettingsTab extends PluginSettingTab {
@@ -282,9 +283,9 @@ export class SettingsTab extends PluginSettingTab {
     const info = this.plugin.proPlan;
     if (!info) return; // still loading; the tab redraws when the server answers
     const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }) : "");
-    const manage = (b: { setButtonText(t: string): any; setDisabled(d: boolean): any; onClick(f: () => unknown): any }, label = "Manage subscription") =>
+    const manage = (b: ButtonComponent, label = "Manage subscription") =>
       b.setButtonText(label).onClick(async () => {
-        const done = busy((b as unknown as { buttonEl: HTMLButtonElement }).buttonEl, "Opening…");
+        const done = busy(b.buttonEl, "Opening…");
         await this.plugin.openBilling({ portal: true });
         done();
       });
@@ -329,25 +330,4 @@ export class SettingsTab extends PluginSettingTab {
       new Setting(el).setName("Past subscription").setDesc("Your earlier Pro subscription has ended.").addButton((b) => manage(b, "Billing history"));
     }
   }
-}
-
-/**
- * Shows a spinner and a short label on a button while something loads (and stops double clicks).
- * Returns a function that puts the button back as it was.
- */
-function busy(b: HTMLButtonElement, label: string): () => void {
-  const before = Array.from(b.childNodes);
-  b.disabled = true;
-  b.addClass("is-busy");
-  b.setAttr("aria-busy", "true");
-  b.empty();
-  b.createSpan({ cls: "ihagi-btn-spinner", attr: { "aria-hidden": "true" } });
-  b.createSpan({ text: label });
-  return () => {
-    b.empty();
-    b.append(...before);
-    b.disabled = false;
-    b.removeClass("is-busy");
-    b.removeAttribute("aria-busy");
-  };
 }

@@ -4,11 +4,28 @@ import { PAUSING_TOOLS, TOOLS } from "../ai/tools";
 import type { AIProvider, ContentBlock, ToolUseBlock } from "../ai/types";
 import type { Issue } from "../linking/consistency";
 import type { GameProject } from "./project";
-import type { DocChange, PanelState, SessionFile, SessionKind } from "./types";
+import type { BackPoint, DocChange, PanelState, QuestionOption, ReadingSection, SessionFile, SessionKind, Tracker } from "./types";
+
+/** Everything a tool call can carry. The AI may leave any field out, so every one is optional. */
+interface ToolInput {
+  done?: string[]; current?: string; pending?: string[]; detail?: string; sub_items?: Tracker["subItems"];
+  part?: string; content?: string; path?: string;
+  sections?: ReadingSection[]; focus?: string; conflicts?: string[]; cut_suggestions?: string[]; round_order?: string[]; near_empty?: string[];
+  doc?: string; topic?: string; question?: string; options?: QuestionOption[]; allow_other?: boolean; multiline?: boolean;
+  intro?: string; columns?: string[]; entries?: { id?: string | number; fields?: Record<string, string> }[];
+  checks?: string[]; skipped?: string[]; picks?: string[];
+  changes?: { path: string; content?: string; summary?: string }[];
+  summary?: string;
+}
 
 type Listener = (s: PanelState, session: Session) => void;
 
 const GDD_ORDER = ["header", "1", "2", "3", "4", "5", "6", "footer"];
+/** How many answered questions Back can step through. */
+const BACK_LIMIT = 30;
+const clone = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
+/** Older sessions (and some models) add "· min 4" to the question count; it's noise to the developer. */
+const cleanDetail = (d?: string) => d?.replace(/\s*[·•,-]?\s*min(imum)?\s*\d+\s*$/i, "").trim() || undefined;
 
 /**
  * Runs one job against the AI: a new-game interview, a Deepen interview or an Update.
@@ -20,6 +37,8 @@ export class Session {
   state: PanelState = { kind: "idle" };
   private listeners = new Set<Listener>();
   private busy = false;
+  /** An answer arrived while the loop was busy: run again once it finishes. */
+  private rerun = false;
   private planned: DocChange[] = [];
   private issues: Issue[] = [];
 
@@ -71,6 +90,7 @@ export class Session {
   private async run() {
     if (this.busy) return;
     this.busy = true;
+    this.rerun = false;
     try {
       for (;;) {
         const lines = loadingLines({ current: this.file.tracker?.current, kind: this.file.kind, docType: this.file.docType });
@@ -107,6 +127,7 @@ export class Session {
       this.set({ kind: "error", message: (e as Error).message });
     } finally {
       this.busy = false;
+      if (this.rerun) void this.run();
     }
   }
 
@@ -116,10 +137,10 @@ export class Session {
   }
 
   private async runInstant(u: ToolUseBlock): Promise<string> {
-    const i = u.input ?? {};
+    const i = (u.input ?? {}) as ToolInput;
     switch (u.name) {
       case "update_tracker":
-        this.file.tracker = { done: i.done ?? [], current: i.current ?? "", pending: i.pending ?? [], detail: i.detail, subItems: i.sub_items };
+        this.file.tracker = { done: i.done ?? [], current: i.current ?? "", pending: i.pending ?? [], detail: cleanDetail(i.detail), subItems: i.sub_items };
         return "ok";
       case "write_gdd_part":
         if (!GDD_ORDER.includes(String(i.part))) return `Unknown part ${i.part}. Use one of ${GDD_ORDER.join(", ")}.`;
@@ -140,7 +161,7 @@ export class Session {
 
   private async showPending(): Promise<void> {
     const u = this.file.pendingTools[0];
-    const i = u.input ?? {};
+    const i = (u.input ?? {}) as ToolInput;
     switch (u.name) {
       case "show_reading":
         return this.set({
@@ -151,11 +172,12 @@ export class Session {
         return this.set({
           kind: "question", toolId: u.id, doc: i.doc ?? "", topic: i.topic ?? "", question: i.question ?? "",
           options: i.options ?? [], allowOther: i.allow_other !== false, userEcho: this.lastAnswer(), multiline: !!i.multiline,
+          canGoBack: !!this.file.backStack?.length, previous: this.reopened,
         });
       case "propose_drafts":
         return this.set({
           kind: "drafts", toolId: u.id, doc: i.doc ?? "", intro: i.intro ?? "", columns: i.columns ?? [],
-          entries: (i.entries ?? []).map((e: any, n: number) => ({ id: String(e.id ?? n), fields: e.fields ?? {} })),
+          entries: (i.entries ?? []).map((e, n) => ({ id: String(e.id ?? n), fields: e.fields ?? {} })),
         });
       case "review_gdd": {
         const { text, missing } = this.assembledGdd();
@@ -168,7 +190,7 @@ export class Session {
       }
       case "propose_changes": {
         this.set({ kind: "thinking", label: "Preparing the preview…" });
-        this.planned = await this.project.planChanges((i.changes ?? []).map((c: any) => ({ path: c.path, content: c.content ?? "", summary: c.summary ?? "" })));
+        this.planned = await this.project.planChanges((i.changes ?? []).map((c) => ({ path: c.path, content: c.content ?? "", summary: c.summary ?? "" })));
         this.issues = await this.project.issuesAfter(this.planned);
         // The first time a proposal leaves a mismatch, send it straight back so the developer sees a matching set.
         if (this.issues.length && (this.file.consistencyRetries ?? 0) < 1) {
@@ -224,12 +246,49 @@ export class Session {
     if (this.file.pendingTools.length) { await this.save(); return this.showPending(); }
     this.flush();
     await this.save();
-    setTimeout(() => void this.run(), 0);
+    // The loop may still be running (this is called from inside it): it picks this up when it finishes.
+    this.rerun = true;
+    if (!this.busy) void this.run();
   }
 
   // ---------------------------------------------------------------- what the panel calls
 
-  answer(text: string) { return this.resolve(text); }
+  /** The answer given before, shown once on a question reopened with Back. */
+  private reopened?: string;
+
+  answer(text: string) {
+    if (this.file.pendingTools[0]?.name === "ask_question") {
+      const point: BackPoint = {
+        messageCount: this.file.messages.length,
+        pendingTools: clone(this.file.pendingTools),
+        collectedResults: clone(this.file.collectedResults),
+        tracker: clone(this.file.tracker),
+        gddParts: clone(this.file.gddParts),
+        answer: text,
+      };
+      this.file.backStack = [...(this.file.backStack ?? []), point].slice(-BACK_LIMIT);
+    }
+    this.reopened = undefined;
+    return this.resolve(text);
+  }
+
+  /** Reopen the last answered question, as it stood, so it can be answered again. */
+  async back() {
+    if (this.busy) return;
+    const point = this.file.backStack?.pop();
+    if (!point) return;
+    this.file.messages = this.file.messages.slice(0, point.messageCount);
+    this.file.pendingTools = point.pendingTools;
+    this.file.collectedResults = point.collectedResults;
+    this.file.tracker = point.tracker;
+    this.file.gddParts = point.gddParts;
+    this.file.finished = false;
+    this.planned = [];
+    this.issues = [];
+    this.reopened = point.answer;
+    await this.save();
+    await this.showPending();
+  }
 
   readingDone(corrections: string) {
     return this.resolve(JSON.stringify({ corrections: corrections || "none — the reading is right" }));

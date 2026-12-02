@@ -168,7 +168,7 @@ export class ScriptedProvider implements AIProvider {
     }
     const added = asked
       .filter((a) => a.result && !SPECIAL.has(a.result))
-      .map((a) => `## ${a.use.input.qid}\n${a.result!.trim()}`);
+      .map((a) => `## ${String(a.use.input.qid)}\n${a.result!.trim()}`);
     if (!added.length) {
       return [{ type: "tool_use", id: id(0), name: "finish", input: { summary: "Nothing to add: every question was skipped." } }];
     }
@@ -225,7 +225,7 @@ function excerpt(md: string, max = 280): string {
     .split("\n")
     .filter((l) => !/^\s*(#|\||>?\s*\*\*Full details:\*\*|---)/.test(l) && !/^\s*\[O\]/.test(l))
     .join("\n")
-    .replace(/\[\[[^\]|\\]+(?:\\?\|([^\]]+))?\]\]/g, (w, alias) => alias ?? w.replace(/^\[\[|\]\]$/g, "").split("/").pop())
+    .replace(/\[\[[^\]|\\]+(?:\\?\|([^\]]+))?\]\]/g, (w: string, alias?: string) => alias ?? w.replace(/^\[\[|\]\]$/g, "").split("/").pop() ?? w)
     .replace(/\*\*|__|`/g, "")
     .replace(/\s+/g, " ")
     .trim();

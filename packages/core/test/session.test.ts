@@ -92,3 +92,43 @@ test("summary blocks stay out of Claude's hands: Deepen proposals that keep the 
   // The summary is now stale: Regenerate will pick it up.
   assert.deepEqual((await project.staleSummaries()).stale, [{ parent: "GDD.md", child: "characters/WREN.md" }]);
 });
+
+const asked = (s: Session, q: string) =>
+  new Promise<void>((res, rej) => {
+    const ok = () => s.state.kind === "question" && (s.state as any).question === q;
+    if (ok()) return res();
+    const t = setTimeout(() => rej(new Error(`timed out waiting for "${q}"`)), 2000);
+    const off = s.onChange(() => { if (ok()) { clearTimeout(t); off(); res(); } });
+  });
+
+test("Back reopens the last question with its answer, and the AI only sees the new answer", async () => {
+  const storage = new MemoryStorage();
+  const project = new GameProject(storage, "Games/Starfall");
+  const q1 = [use("t1", "update_tracker", { done: [], current: "1 Overview", pending: [], detail: "Question 1 · min 4" }),
+    use("q1", "ask_question", { doc: "1.1", topic: "Pitch", question: "Which pitch?", options: [{ label: "A", recommended: true }, { label: "B" }] })];
+  const q2 = [use("q2", "ask_question", { doc: "1.2", topic: "Pillars", question: "Which goal?", options: [] })];
+  const ai = new Script([q1, q2, q2]);
+  const s = Session.fresh("new", project, ai, { platform: "Test", minQuestions: 4 });
+  void s.start("Working title: Starfall\n\nBraindump: stars fall");
+
+  await next(s, "question");
+  assert.equal(s.file.tracker?.detail, "Question 1", "min 4 dropped");
+  assert.equal((s.state as any).canGoBack, false);
+  void s.answer("B");
+  await asked(s, "Which goal?");
+  assert.equal((s.state as any).canGoBack, true);
+
+  await new Promise((r) => setTimeout(r, 0)); // let the AI loop finish its turn
+  await s.back();
+  const st = s.state as Extract<PanelState, { kind: "question" }>;
+  assert.equal(st.question, "Which pitch?");
+  assert.equal(st.previous, "B");
+  assert.equal(st.canGoBack, false);
+
+  void s.answer("A");
+  await asked(s, "Which goal?");
+  const sent = JSON.stringify(ai.sent[2].messages);
+  assert.match(sent, /"content":"A"/);
+  assert.doesNotMatch(sent, /"content":"B"/, "the old answer is gone");
+  assert.doesNotMatch(sent, /Which goal\?/, "the AI's later turn is gone");
+});

@@ -38,6 +38,11 @@ export class ObsidianStorage implements Storage {
     await this.app.vault.create(p, content);
   }
 
+  async remove(path: string): Promise<void> {
+    const f = this.app.vault.getAbstractFileByPath(normalizePath(path));
+    if (f instanceof TFile) await this.app.fileManager.trashFile(f);
+  }
+
   async readData(path: string): Promise<string | null> {
     const p = normalizePath(path);
     return (await this.app.vault.adapter.exists(p)) ? this.app.vault.adapter.read(p) : null;
@@ -64,13 +69,13 @@ export async function ensureFolders(app: App, filePath: string) {
 export const obsidianHttp: HttpClient = {
   async postJson(url, headers, body) {
     const res = await requestUrl({ url, method: "POST", throw: false, headers, body: JSON.stringify(body) });
-    let json: any = null;
+    let json: unknown = null;
     try { json = res.json; } catch { /* not JSON */ }
     return { status: res.status, json };
   },
   async getJson(url, headers) {
     const res = await requestUrl({ url, method: "GET", throw: false, headers });
-    let json: any = null;
+    let json: unknown = null;
     try { json = res.json; } catch { /* not JSON */ }
     return { status: res.status, json };
   },

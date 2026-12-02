@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { checkoutParams, formEncode, mapStatus, subscriptionRow, verifySignature, WEBHOOK_EVENTS } from "../supabase/functions/_shared/stripe.ts";
+import { checkoutParams, formEncode, isMissingCustomer, mapStatus, StripeError, subscriptionRow, verifySignature, WEBHOOK_EVENTS } from "../supabase/functions/_shared/stripe.ts";
 
 test("form encoding matches Stripe's bracket style", () => {
   const body = formEncode({ mode: "subscription", line_items: [{ price: "price_1", quantity: 1 }], subscription_data: { metadata: { user_id: "u 1" } }, skip: undefined });
@@ -49,4 +49,10 @@ test("subscriptions map to the database row (new and old Stripe API shapes)", ()
   for (const s of ["incomplete", "incomplete_expired", "unpaid", "paused"]) assert.equal(mapStatus(s), "inactive");
   assert.equal(mapStatus("canceled"), "canceled");
   assert.deepEqual([...WEBHOOK_EVENTS], ["checkout.session.completed", "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"]);
+});
+
+test("a customer Stripe doesn't know (e.g. saved in test mode) is spotted", () => {
+  assert.equal(isMissingCustomer(new StripeError(400, "No such customer: 'cus_ViDQ8cV6eaDrfO'", "resource_missing", "customer")), true);
+  assert.equal(isMissingCustomer(new StripeError(400, "No such price: 'price_x'", "resource_missing", "line_items[0][price]")), false);
+  assert.equal(isMissingCustomer(new Error("No such customer")), false);
 });

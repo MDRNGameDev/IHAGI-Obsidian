@@ -3,6 +3,7 @@ import type { AIProvider } from "../ai/types";
 import { buildExtract, planExtract, summaryRequestFor, type ExtractPlan } from "../doc/extract";
 import { regenerate, staleBlocks, type StaleBlock } from "../doc/regenerate";
 import { findSection, sectionAtLine } from "../doc/tree";
+import { buildMerge, extractedFrom, parentOf, unlinkDoc } from "../doc/merge";
 import { checkConsistency, issuesTouching, type Issue } from "../linking/consistency";
 import { parseFrontmatter, setCoverEmbed, setProps } from "../linking/frontmatter";
 import { prepareDocs, type DocSet } from "../linking/linker";
@@ -73,7 +74,10 @@ export class GameProject {
   }
 
   async apply(changes: DocChange[]): Promise<void> {
-    for (const c of changes) await this.write(c.path, c.after);
+    for (const c of changes) {
+      if (c.removed) await this.storage.remove(this.abs(c.path));
+      else await this.write(c.path, c.after);
+    }
   }
 
   /** Both-sides mismatches the game would have after these changes, limited to the docs they touch. */
@@ -120,6 +124,45 @@ export class GameProject {
     ]);
   }
 
+  // ---------------------------------------------------------------- merge (undo an extract)
+
+  /** The doc an extracted doc would merge back into, or null if nothing summarizes it. */
+  async mergeTarget(childRel: string, docs?: DocSet): Promise<string | null> {
+    return parentOf(docs ?? (await this.readAll()), clean(childRel));
+  }
+
+  /**
+   * Preview of putting an extracted doc back in its parent: the summary block becomes the full text again,
+   * the doc goes to the trash, links to it turn into plain text, and docs extracted from it now point at the parent.
+   */
+  async prepareMerge(childRel: string): Promise<{ parentPath: string; changes: DocChange[] }> {
+    const child = clean(childRel);
+    const docs = await this.readAll();
+    const childMd = docs.get(child);
+    if (childMd === undefined) throw new Error(`${child} doesn't exist.`);
+    const parentPath = parentOf(docs, child);
+    if (!parentPath) throw new Error(`${child} isn't summarized in another doc, so there's nowhere to merge it back into.`);
+    const fm = parseFrontmatter(childMd).data;
+    const label = (typeof fm.name === "string" && fm.name) || child.split("/").pop()!.replace(/\.md$/i, "").replace(/_/g, " ");
+    const parentLink = `[[${parentPath.replace(/\.md$/i, "")}]]`;
+
+    const rest: DocSet = new Map(docs);
+    rest.delete(child);
+    const proposed: { path: string; content: string; summary: string }[] = [
+      { path: parentPath, content: unlinkDoc(buildMerge(docs.get(parentPath)!, child, childMd), child, this.folder, label), summary: `${child} merged back in, replacing its summary` },
+    ];
+    for (const [path, md] of rest) {
+      if (path === parentPath) continue;
+      // Re-point "extracted-from" first, so unlinking doesn't flatten it into plain text.
+      let next = extractedFrom(md, child, this.folder) ? setProps(md, { "extracted-from": parentLink }) : md;
+      next = unlinkDoc(next, child, this.folder, label);
+      if (next !== md) proposed.push({ path, content: next, summary: `Links to ${child} now point at ${parentPath}` });
+    }
+    const changes = await this.planChanges(proposed, rest);
+    changes.push({ path: child, summary: "Moves to the trash (its text is now in " + parentPath + ")", before: childMd, after: "", removed: true });
+    return { parentPath, changes };
+  }
+
   // ---------------------------------------------------------------- regenerate
 
   async staleSummaries(): Promise<{ stale: StaleBlock[]; missing: StaleBlock[] }> {
@@ -159,7 +202,7 @@ export class GameProject {
     const raw = await this.storage.readData(this.abs(SESSION));
     if (!raw) return null;
     try {
-      const s = JSON.parse(raw);
+      const s = JSON.parse(raw) as Partial<SessionFile> | null;
       return s?.version === 2 ? (s as SessionFile) : null;
     } catch {
       return null;

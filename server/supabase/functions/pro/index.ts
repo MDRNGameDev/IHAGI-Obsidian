@@ -14,7 +14,7 @@ import {
   BadRequest, MAX_BODY_BYTES, anthropicBody, anthropicError, isActive, limitMessage, limitsFrom, parseChat, parseStart, periodFor,
   usageJson, type RunKind, type Subscription,
 } from "./logic.ts";
-import { StripeError, checkoutParams, stripe, type Plan } from "../_shared/stripe.ts";
+import { StripeError, checkoutParams, isMissingCustomer, stripe, type Plan } from "../_shared/stripe.ts";
 
 const env = (k: string) => Deno.env.get(k);
 const SUPABASE_URL = env("SUPABASE_URL")!;
@@ -125,10 +125,19 @@ async function checkout(req: Request) {
   if (!price.startsWith("price_")) throw new HttpError(500, `STRIPE_PRICE_${plan.toUpperCase()} must be a price ID (price_...), not "${price.slice(0, 5)}...".`);
   const sub = await subscriptionFor(user.id);
   if (isActive(sub)) throw new HttpError(409, "You're already on Pro. Use Manage subscription to switch plans.");
+  const open = (customerId: string | null | undefined) => stripe(key, "POST", "checkout/sessions", checkoutParams({
+    userId: user.id, email: user.email, customerId, priceId: price, siteUrl: SITE_URL!,
+  }));
   try {
-    const session = await stripe(key, "POST", "checkout/sessions", checkoutParams({
-      userId: user.id, email: user.email, customerId: sub?.stripe_customer_id, priceId: price, siteUrl: SITE_URL!,
-    }));
+    let session;
+    try {
+      session = await open(sub?.stripe_customer_id);
+    } catch (e) {
+      // The saved customer is from the other Stripe mode (test vs live) or was deleted: forget it, start fresh.
+      if (!sub?.stripe_customer_id || !isMissingCustomer(e)) throw e;
+      await forgetCustomer(user.id);
+      session = await open(null);
+    }
     return json(200, { url: session.url });
   } catch (e) {
     const msg = (e as Error).message;
@@ -136,6 +145,11 @@ async function checkout(req: Request) {
     // Stripe's reason (e.g. "No such price") helps fix setup problems; it holds no secrets.
     throw new HttpError(502, `Couldn't open the payment page. Stripe said: ${msg}`);
   }
+}
+
+async function forgetCustomer(userId: string): Promise<void> {
+  const { error } = await db.from("pro_subscriptions").update({ stripe_customer_id: null }).eq("user_id", userId);
+  if (error) throw dbError("pro_subscriptions", error, "Couldn't update your subscription. Try again.");
 }
 
 async function portal(req: Request) {
@@ -147,6 +161,10 @@ async function portal(req: Request) {
     const session = await stripe(key, "POST", "billing_portal/sessions", { customer: sub.stripe_customer_id, return_url: `${SITE_URL!.replace(/\/+$/, "")}/pro/welcome/` });
     return json(200, { url: session.url });
   } catch (e) {
+    if (isMissingCustomer(e)) {
+      await forgetCustomer(user.id);
+      throw new HttpError(404, "There's no subscription to manage yet.");
+    }
     const msg = e instanceof StripeError ? e.message : (e as Error).message;
     console.error(JSON.stringify({ route: "portal", error: msg }));
     throw new HttpError(502, `Couldn't open subscription management. Stripe said: ${msg}`);

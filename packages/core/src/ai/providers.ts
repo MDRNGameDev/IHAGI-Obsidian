@@ -84,7 +84,7 @@ export const PROVIDERS: ProviderPreset[] = [
   },
 ];
 
-export function providerPreset(id: ProviderId | string | undefined): ProviderPreset {
+export function providerPreset(id: string | undefined): ProviderPreset {
   return PROVIDERS.find((p) => p.id === id) ?? PROVIDERS[0];
 }
 
@@ -169,8 +169,9 @@ export class AnthropicProvider implements AIProvider {
       throw new ProviderError(`Couldn't reach Claude. Check your internet connection. (${(e as Error).message})`);
     }
     if (res.status === 401) throw new ProviderError("Your Claude API key was rejected. Check it in the plugin settings.");
-    if (res.status >= 400) throw new ProviderError(`Claude API error ${res.status}${res.json?.error?.message ? `: ${res.json.error.message}` : ""}`);
-    return { content: res.json.content, stopReason: res.json.stop_reason };
+    const reply = res.json as ModelReply | undefined;
+    if (res.status >= 400) throw new ProviderError(`Claude API error ${res.status}${errorText(reply) ? `: ${errorText(reply)}` : ""}`);
+    return { content: reply?.content ?? [], stopReason: reply?.stop_reason ?? "end_turn" };
   }
 }
 
@@ -202,11 +203,22 @@ export interface ProAccess {
 
 const proHeaders = (token: string) => ({ "content-type": "application/json", authorization: `Bearer ${token}`, apikey: SUPABASE_PUBLISHABLE_KEY });
 
-function proErrorMessage(status: number, json: any): string {
-  const msg = json?.error?.message;
+/** An error reply from Claude, the Pro server or Supabase. Any field can be missing. */
+interface ErrorReply { error?: string | { message?: string }; message?: string; msg?: string }
+/** A model's reply in Claude's shape (Claude itself and the Pro server). */
+interface ModelReply extends ErrorReply { content?: ContentBlock[]; stop_reason?: ChatResponse["stopReason"] }
+
+function errorText(j: ErrorReply | undefined): string | undefined {
+  const e = j?.error;
+  return typeof e === "string" ? e : e?.message;
+}
+
+function proErrorMessage(status: number, json: unknown): string {
+  const j = json as ErrorReply | undefined;
+  const msg = errorText(j);
   if (typeof msg === "string" && msg) return msg;
   // Errors from Supabase itself (before our function runs) use { message } or { msg }
-  const outer = json?.message ?? json?.msg;
+  const outer = j?.message ?? j?.msg;
   if (status === 404) return `The Pro server wasn't found. Deploy it with "supabase functions deploy pro --no-verify-jwt".${outer ? ` (${outer})` : ""}`;
   if (typeof outer === "string" && outer) return `${outer} (error ${status})`;
   if (status === 401) return "Your sign-in has expired. Sign in again in the plugin's settings.";
@@ -233,8 +245,9 @@ export class ProError extends ProviderError {
 /** Counts a new interview ("interview") or Deepen / Update idea ("ai_run") on the server. */
 export async function proStartRun(http: HttpClient, token: string, kind: "interview" | "ai_run"): Promise<{ runId: string; usage: unknown }> {
   const res = await proCall(http, "POST", "start", token, { kind });
-  if (res.status >= 400 || !res.json?.run_id) throw new ProError(proErrorMessage(res.status, res.json), res.status, res.json?.usage);
-  return { runId: res.json.run_id, usage: res.json.usage };
+  const j = res.json as { run_id?: string; usage?: unknown } | undefined;
+  if (res.status >= 400 || !j?.run_id) throw new ProError(proErrorMessage(res.status, res.json), res.status, j?.usage);
+  return { runId: j.run_id, usage: j.usage };
 }
 
 /** The account's Pro subscription, as the server reports it */
@@ -252,7 +265,7 @@ export interface ProPlanInfo {
 export async function proFetchUsage(http: HttpClient, token: string): Promise<{ active: boolean; usage: unknown; plan: ProPlanInfo }> {
   const res = await proCall(http, "GET", "usage", token);
   if (res.status >= 400) throw new ProError(proErrorMessage(res.status, res.json), res.status);
-  const j = res.json ?? {};
+  const j = (res.json ?? {}) as { active?: boolean; status?: unknown; plan?: unknown; cancel_at_period_end?: boolean; renews_at?: unknown };
   const plan: ProPlanInfo = {
     active: !!j.active,
     status: typeof j.status === "string" ? j.status : "none",
@@ -268,8 +281,9 @@ export async function proBillingLink(http: HttpClient, token: string, what: { ch
   const res = "checkout" in what
     ? await proCall(http, "POST", "checkout", token, { plan: what.checkout })
     : await proCall(http, "POST", "portal", token, {});
-  if (res.status >= 400 || typeof res.json?.url !== "string") throw new ProError(proErrorMessage(res.status, res.json), res.status);
-  return res.json.url;
+  const url = (res.json as { url?: unknown } | undefined)?.url;
+  if (res.status >= 400 || typeof url !== "string") throw new ProError(proErrorMessage(res.status, res.json), res.status);
+  return url;
 }
 
 /**
@@ -294,7 +308,8 @@ export class ProProvider implements AIProvider {
       max_tokens: req.maxTokens,
     });
     if (res.status >= 400) throw new ProError(proErrorMessage(res.status, res.json), res.status);
-    return { content: res.json.content, stopReason: res.json.stop_reason };
+    const reply = res.json as ModelReply | undefined;
+    return { content: reply?.content ?? [], stopReason: reply?.stop_reason ?? "end_turn" };
   }
 }
 
@@ -342,8 +357,9 @@ export async function listModels(http: HttpClient, s: ProviderSettings): Promise
     throw new ProviderError(p.local ? `Couldn't reach ${p.label} at ${base}. Is it running?` : `Couldn't reach ${p.label}. (${(e as Error).message})`);
   }
   if (res.status === 401 || res.status === 403) throw new ProviderError(`Your ${p.label} API key was rejected.`);
-  if (res.status >= 400) throw new ProviderError(`${p.label} error ${res.status}${res.json?.error?.message ? `: ${res.json.error.message}` : ""}`);
-  const data: any[] = Array.isArray(res.json?.data) ? res.json.data : Array.isArray(res.json?.models) ? res.json.models : [];
+  const list = res.json as (ErrorReply & { data?: { id?: string; name?: string }[]; models?: { id?: string; name?: string }[] }) | undefined;
+  if (res.status >= 400) throw new ProviderError(`${p.label} error ${res.status}${errorText(list) ? `: ${errorText(list)}` : ""}`);
+  const data = Array.isArray(list?.data) ? list.data : Array.isArray(list?.models) ? list.models : [];
   const models = data
     .map((m) => {
       // Gemini's compatible endpoint returns "models/gemini-..." ids

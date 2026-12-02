@@ -14,7 +14,7 @@ export function pick(app: App, items: { label: string; value: string; note?: str
         if (i.note) el.createEl("small", { text: i.note, cls: "ihagi-muted" });
       }
       onChooseSuggestion(i: { value: string }) { done = true; resolve(i.value); }
-      onClose() { setTimeout(() => { if (!done) resolve(null); }, 0); }
+      onClose() { window.setTimeout(() => { if (!done) resolve(null); }, 0); }
     }
     const m = new Picker(app);
     m.setPlaceholder(placeholder);
@@ -71,11 +71,11 @@ export function confirm(app: App, title: string, body: string, yes: string): Pro
 const ACCEPT = "image/png,image/jpeg,image/webp,image/gif,image/avif,image/svg+xml";
 
 /** A file input that works on desktop and mobile. Calls back with the chosen image. */
-export function imageInput(parent: HTMLElement, label: string, onFile: (f: File) => void): HTMLInputElement {
+export function imageInput(parent: HTMLElement, label: string, onFile: (f: File) => void | Promise<void>): HTMLInputElement {
   const lab = parent.createEl("label", { cls: "ihagi-upload" });
   lab.createSpan({ text: label });
   const input = lab.createEl("input", { type: "file", attr: { accept: ACCEPT } });
-  input.onchange = () => { const f = input.files?.[0]; if (f) onFile(f); };
+  input.onchange = () => { const f = input.files?.[0]; if (f) void onFile(f); };
   return input;
 }
 

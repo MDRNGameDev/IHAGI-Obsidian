@@ -27,8 +27,8 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 };
 
 /** Settings saved by earlier builds: one Claude key and model, maybe no freeMode. */
-export function migrateSettings(saved: any): PluginSettings {
-  saved = saved ?? {};
+export function migrateSettings(loaded: unknown): PluginSettings {
+  const saved = (loaded ?? {}) as Partial<PluginSettings> & { apiKey?: string; model?: string };
   // Saved before the static interview existed: a saved key means they were using the AI.
   if (saved.freeMode === undefined && saved.apiKey) saved.freeMode = "ai";
   if (saved.apiKey !== undefined || saved.model !== undefined) {

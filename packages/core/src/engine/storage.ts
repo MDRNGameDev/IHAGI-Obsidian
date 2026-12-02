@@ -10,6 +10,8 @@ export interface Storage {
   read(path: string): Promise<string | null>;
   /** Create or overwrite, creating parent folders as needed */
   write(path: string, content: string): Promise<void>;
+  /** Move a doc to the trash (or delete it where there's no trash) */
+  remove(path: string): Promise<void>;
   /** Plugin data files (sessions). May live in hidden folders the note APIs don't show. */
   readData(path: string): Promise<string | null>;
   writeData(path: string, content: string): Promise<void>;
@@ -26,6 +28,7 @@ export class MemoryStorage implements Storage {
   }
   async read(path: string) { return this.files.get(path) ?? null; }
   async write(path: string, content: string) { this.files.set(path, content); }
+  async remove(path: string) { this.files.delete(path); }
   async readData(path: string) { return this.files.get(path) ?? null; }
   async writeData(path: string, content: string) { this.files.set(path, content); }
 }

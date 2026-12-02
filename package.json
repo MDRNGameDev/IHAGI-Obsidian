@@ -10,10 +10,14 @@
     "dev": "npm run dev -w packages/obsidian",
     "test": "npm test -w packages/core",
     "typecheck": "tsc -noEmit -p packages/core && tsc -noEmit -p packages/obsidian",
-    "release": "npm run build && node scripts/release.mjs"
+    "release": "npm run build && node scripts/release.mjs",
+    "lint": "eslint packages"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@typescript-eslint/parser": "^8.74.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-obsidianmd": "^0.6.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0"
   }

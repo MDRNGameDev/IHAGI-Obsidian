@@ -1,7 +1,7 @@
-import { Editor, MarkdownFileInfo, MarkdownView, Menu, Notice, Platform, Plugin, TFile, normalizePath, setIcon } from "obsidian";
+import { Editor, MarkdownFileInfo, MarkdownView, Menu, Notice, Platform, Plugin, TFile, normalizePath, setIcon, TFolder } from "obsidian";
 import {
   AUTH_ACTION, AuthError, GameProject, IMAGE_EXT, Session, authorizeUrl, createPkce, exchangeCode, extractableSections, freshSession, interviewMode,
-  ProError, makeProvider, parseFrontmatter, parseProUsage, proBillingLink, proFetchUsage, proStartRun, pendingExpired, providerPreset, providerProblem, readRedirect, redirectUrl, signOutRemote,
+  ProError, findBlocks, makeProvider, parseFrontmatter, parseProUsage, proBillingLink, proFetchUsage, proStartRun, pendingExpired, providerPreset, providerProblem, readRedirect, redirectUrl, signOutRemote,
   type AuthSession, type DocChange, type ProPlanInfo, type ExtractPlan, type OAuthProvider, type PromptOptions, type SessionKind,
 } from "@ihagi/core";
 import { ensureGallery, removeCover, setCoverFromData, setCoverLink } from "./cover";
@@ -73,6 +73,16 @@ export default class IHaveAGameIdeaPlugin extends Plugin {
       },
     });
     this.addCommand({
+      id: "merge-back", name: "Merge this doc back into its parent",
+      checkCallback: (checking: boolean) => {
+        const file = this.app.workspace.getActiveFile();
+        const at = this.docAt(file);
+        if (!at || at.rel === "GDD.md" || NOT_DOCS.has(at.rel) || !this.isExtracted(file)) return false;
+        if (!checking) void this.merge(at.project, at.rel);
+        return true;
+      },
+    });
+    this.addCommand({
       id: "deepen-doc", name: "Deepen doc",
       checkCallback: (checking: boolean) => {
         const at = this.docAt(this.app.workspace.getActiveFile());
@@ -95,7 +105,11 @@ export default class IHaveAGameIdeaPlugin extends Plugin {
         const line = editor.getCursor().line;
         const section = extractableSections(editor.getValue()).filter((s) => s.start <= line && line < s.end).pop();
         if (section) menu.addItem((i) => i.setTitle(`Extract “${section.title}”`).setIcon("scissors").onClick(() => void this.extract(at.project, at.rel, line)));
+        // On a summary block: put that doc's full text back here.
+        const block = findBlocks(editor.getValue()).find((b) => b.start <= line && line < b.end);
+        if (block) menu.addItem((i) => i.setTitle(`Merge “${block.src.split("/").pop()!.replace(/\.md$/i, "")}” back in here`).setIcon("merge").onClick(() => void this.merge(at.project, block.src)));
         if (at.rel !== "GDD.md") menu.addItem((i) => i.setTitle("Deepen this doc").setIcon("layers").onClick(() => void this.deepen(at.project, at.rel)));
+        if (at.rel !== "GDD.md" && this.isExtracted(ctx.file)) menu.addItem((i) => i.setTitle("Merge this doc back into its parent").setIcon("merge").onClick(() => void this.merge(at.project, at.rel)));
       }),
     );
   }
@@ -237,7 +251,7 @@ export default class IHaveAGameIdeaPlugin extends Plugin {
 
   private openSettings() {
     // Obsidian has no public API for opening a plugin's tab, so fall back to the Settings window.
-    const setting = (this.app as any).setting;
+    const setting = (this.app as unknown as { setting?: { open?(): void; openTabById?(id: string): void } }).setting;
     if (setting?.open) {
       setting.open();
       setting.openTabById?.(this.manifest.id);
@@ -332,8 +346,8 @@ export default class IHaveAGameIdeaPlugin extends Plugin {
 
   private games(): string[] {
     const root = this.app.vault.getAbstractFileByPath(normalizePath(this.settings.projectsFolder));
-    const children = (root as any)?.children as { path: string; children?: unknown }[] | undefined;
-    return (children ?? []).filter((c) => Array.isArray(c.children)).map((c) => c.path);
+    if (!(root instanceof TFolder)) return [];
+    return root.children.filter((c): c is TFolder => c instanceof TFolder).map((c) => c.path);
   }
 
   /** The game folder a file is in. */
@@ -442,7 +456,7 @@ export default class IHaveAGameIdeaPlugin extends Plugin {
         const f = path ? this.app.vault.getAbstractFileByPath(path) : null;
         if (f instanceof TFile) void this.newIdeaFromNote(f);
       },
-      onSubmit: (title, text, cover) => void this.startNewGame(title, text, cover),
+      onSubmit: (title, text, cover) => this.startNewGame(title, text, cover),
     });
   }
 
@@ -591,6 +605,43 @@ export default class IHaveAGameIdeaPlugin extends Plugin {
       });
     };
     await run();
+  }
+
+  /** An extracted doc says where it came from in its frontmatter. */
+  private isExtracted(file: TFile | null | undefined): boolean {
+    return !!(file && this.app.metadataCache.getFileCache(file)?.frontmatter?.["extracted-from"]);
+  }
+
+  /** Undo an extract: the doc's text goes back in place of its summary, and the doc goes to the trash. */
+  private async merge(project: GameProject, rel: string) {
+    const view = await this.openView();
+    const name = rel.split("/").pop()!.replace(/\.md$/i, "");
+    const title = `Merge · ${name}`;
+    view.showJob({ kind: "working", title, label: "Preparing the preview…" });
+    let plan: { parentPath: string; changes: DocChange[] };
+    try {
+      plan = await project.prepareMerge(rel);
+    } catch (e) {
+      return view.showJob({ kind: "error", title, message: (e as Error).message });
+    }
+    const { parentPath, changes } = plan;
+    const issues = (await project.issuesAfter(changes.filter((c) => !c.removed))).map((i) => i.message);
+    view.showJob({
+      kind: "preview", title, issues, changes, applyLabel: "Merge",
+      intro: `${rel} goes back into ${parentPath} word for word, in place of its summary, and moves to your trash. Links to it become plain text.`,
+      onApply: async (paths) => {
+        if (!paths.includes(parentPath) || !paths.includes(rel)) return void new Notice(`Keep both ${parentPath} and ${rel} ticked: merging needs both.`);
+        await project.apply(changes.filter((c) => paths.includes(c.path)));
+        view.showJob({
+          kind: "done", title,
+          text: `**Merged into \`${parentPath}\`.** ${rel} is in your trash if you need it back.`,
+          actions: [
+            { label: "Open it", primary: true, run: () => void this.openDoc(project.folder, parentPath) },
+            { label: "Home", run: () => view.showHome() },
+          ],
+        });
+      },
+    });
   }
 
   private async regenerate(given?: GameProject) {

@@ -22,10 +22,12 @@ export interface ProUsage {
 export type UsageKind = "interview" | "aiRun" | "free";
 
 /** The Pro server's usage reply → ProUsage. Missing or bad numbers fall back to the plan's limits and zero use. */
-export function parseProUsage(json: any, now: Date = new Date()): ProUsage {
-  const meter = (m: any, fallback: number): UsageMeter => {
-    const limit = Number.isFinite(Number(m?.limit)) && Number(m.limit) >= 0 ? Math.floor(Number(m.limit)) : fallback;
-    const used = Number.isFinite(Number(m?.used)) ? Math.max(0, Math.floor(Number(m.used))) : 0;
+export function parseProUsage(reply: unknown, now: Date = new Date()): ProUsage {
+  const json = reply as { resets_at?: unknown; interviews?: unknown; ai_runs?: unknown } | null | undefined;
+  const meter = (raw: unknown, fallback: number): UsageMeter => {
+    const m = raw as { limit?: unknown; used?: unknown } | null | undefined;
+    const limit = Number.isFinite(Number(m?.limit)) && Number(m?.limit) >= 0 ? Math.floor(Number(m?.limit)) : fallback;
+    const used = Number.isFinite(Number(m?.used)) ? Math.max(0, Math.floor(Number(m?.used))) : 0;
     return { used, limit };
   };
   const reset = typeof json?.resets_at === "string" && !Number.isNaN(Date.parse(json.resets_at)) ? json.resets_at : null;

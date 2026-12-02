@@ -163,3 +163,7 @@ button.is-busy { display: inline-flex; align-items: center; gap: 8px; cursor: pr
 
 /* Editor: summary block markers are hidden in Live Preview unless the cursor is on them */
 .markdown-source-view.is-live-preview .cm-line.ihagi-marker-hidden { font-size: 0; line-height: 0; height: 0; padding: 0; overflow: hidden; }
+
+/* Back to the previous question */
+.ihagi-back { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; }
+.ihagi-back svg { width: 16px; height: 16px; }
