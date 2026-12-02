@@ -1,96 +1,67 @@
 # I Have a Game Idea
 
-Turn a messy game braindump into a full Game Design Document, then grow it into a linked wiki for your game, right inside Obsidian.
+Turn a messy game braindump into a full game design document, then grow it into a linked wiki for your game, right inside Obsidian.
 
-Paste your idea however it comes to you. A guided interview walks through all six sections of a GDD, one at a time, and writes `GDD.md`. When a section gets big, **extract** it into its own linked doc (`CHARACTERS.md`, then `characters/WREN.md`), **deepen** it with a short interview, and **regenerate** the GDD's summaries when your docs change. The result is plain, linked markdown that you, your team and any AI coding agent can read.
+![The interview in Obsidian's side panel, next to the game design document it writes](https://www.ihaveagameidea.com/img/workspace.png)
 
-Website and docs: [ihaveagameidea.com](https://www.ihaveagameidea.com) · [Docs](https://www.ihaveagameidea.com/docs/) · [Privacy](https://www.ihaveagameidea.com/privacy/) · [Terms](https://www.ihaveagameidea.com/terms/)
+[Watch the intro video](https://www.ihaveagameidea.com/) · [Full docs](https://www.ihaveagameidea.com/docs/) · [Report a bug or request a feature](https://github.com/MDRNGameDev/IHAGI-Obsidian/issues/new)
 
-## Features
+## How to use it
 
-- **A full GDD from your braindump:** six sections and 19 subsections, written as `GDD.md`. Skipped questions are marked `[O]` so you can see what's still open.
-- **Extract:** move any section into its own doc. The GDD keeps a short summary and a link.
+### 1. Start with your idea
+
+Click the gamepad icon in the left ribbon (or run **New idea** from the command palette). Give your game a working title and paste your braindump. Rough, out of order and contradictory is fine. Already have notes? Open the note and run **New idea from note**.
+
+Then choose **Read my idea** (AI interview) or **Start interview** (no API key needed).
+
+### 2. Answer the interview
+
+The interview goes one section at a time: Overview, Core Gameplay & Mechanics, World, Story & Characters, Level Design & Content, Aesthetics, Audio & UI, and Technical & Production.
+
+- **Skip** a question you're not sure about. It goes in the GDD as `[O]`, so you can see what's still open.
+- **You decide** hands the choice to the AI. It's marked `[A]`.
+- **Back** reopens the previous question so you can change your answer.
+- Close Obsidian whenever you like. **Resume** picks up where you stopped.
+
+When it's done you see a preview of `GDD.md`. Nothing is written until you approve it.
+
+### 3. Grow it into a wiki
+
+- **Extract:** right-click inside a section and choose **Extract**. It moves to its own doc (`CHARACTERS.md`, then `characters/KAEL_VARN.md` for one character), and the GDD keeps a short summary and a link.
+- **Merge back:** changed your mind? Right-click the extracted doc and choose **Merge this doc back into its parent**.
 - **Deepen:** a short interview on any extracted doc that only asks about what's missing.
-- **Regenerate:** rewrites only the summaries whose doc changed.
-- **Update idea:** describe a change and every affected doc is updated (AI interview only).
-- **Automatic links** for characters, places, factions and items, and **relationship checks** that find facts only one side mentions.
-- **Cover art and a games gallery** (an Obsidian Bases card view), and a home screen in the side panel.
-- **A preview before every change.** Nothing is written to your vault until you approve it.
+- **Regenerate GDD:** after you edit extracted docs, rewrites only the summaries whose doc changed.
+- **Update idea:** describe a change ("the city is now underwater") and every doc it touches is updated. AI interview only.
 
-## Getting started
+Characters, places, factions and items link themselves, and **Check relationships** finds facts only one side mentions. Every change shows a before and after preview first.
 
-1. Install from Obsidian's Community plugins and enable it.
-2. Click the gamepad icon in the left ribbon to open the home screen.
-3. Choose **New idea**, give it a title and paste your braindump.
+### 4. Cover art and the games gallery
 
-Full guide: [Docs](https://www.ihaveagameidea.com/docs/).
+Give each game a cover (a landscape image, like a Steam capsule) and browse all your games in `Games.base`.
 
-## Plans
+### Using it with AI coding agents
 
-| | Free | Pro |
-|---|---|---|
-| Price | $0 | $9.99 a month or $96 a year |
-| Static interview (fixed questions) | Yes, no key or account | Yes |
-| Full AI interview | With your own API key | Included, no key |
-| Account | Not needed | Required |
-| Limits | None | 4 new game interviews and 20 Deepen or Update idea runs a month; Extract and Regenerate unlimited |
+Everything is plain markdown in your vault, so coding agents like Claude Code or Cursor can read your design before they build a feature. Point them at the game's folder.
+
+## Free and Pro
+
+- **Free:** the interview with no API key or account, or the full AI interview with your own key (Anthropic, OpenAI, Google Gemini, OpenRouter, Ollama, LM Studio or any OpenAI-compatible API).
+- **Pro** ($9.99 a month or $96 a year): the AI interview with no key needed. 4 new game interviews and 20 Deepen or Update idea runs a month; Extract and Regenerate are unlimited. Subscribe in the plugin's settings.
+
+## Feedback and support
+
+- **Bugs and feature requests:** [open an issue on GitHub](https://github.com/MDRNGameDev/IHAGI-Obsidian/issues/new). You can also use **Report an issue** at the bottom of the plugin's settings, which fills in your plugin and Obsidian versions for you.
+- **Questions, billing and anything else:** [themoderngamedev@gmail.com](mailto:themoderngamedev@gmail.com)
 
 ## Disclosures
 
-These are the things Obsidian asks plugins to state clearly.
+- **Payment:** the plugin is free. Pro is an optional subscription, paid through Stripe in your browser.
+- **Account:** none for Free. Pro needs sign-in with Google or GitHub.
+- **Network use:** only for the AI features you choose. With your own key, your braindump, answers and that game's docs go to the AI provider you picked. With Pro, they go to our server, which passes them to Anthropic and doesn't store them. The static interview uses no network at all.
+- **No telemetry or ads,** and no files outside your vault.
 
-**Payment.** The plugin is free. **Pro** is an optional paid subscription ($9.99 a month or $96 a year) that runs the AI interview for you. Payments are handled by Stripe in your browser; the plugin never sees card details. Everything else works without paying.
+Details: [privacy policy](https://www.ihaveagameidea.com/privacy/) · [terms](https://www.ihaveagameidea.com/terms/)
 
-**Account.** Free needs no account. **Pro** requires signing in with Google or GitHub (through Supabase). Your sign-in token is stored in this plugin's settings file in your vault.
+## License
 
-**Network use.** The plugin only connects to the internet for the AI features you choose:
-
-| When | Connects to | What is sent | Why |
-|---|---|---|---|
-| Free, static interview | Nothing | Nothing | |
-| Free, AI interview with your own key | The provider you pick: `api.anthropic.com` (Anthropic), `api.openai.com` (OpenAI), `generativelanguage.googleapis.com` (Google Gemini), `openrouter.ai` (OpenRouter), your own computer (Ollama, LM Studio), or an address you enter | Your braindump, your answers, and the docs in that game's folder when a task needs them | The AI asks the questions and writes the docs |
-| Loading a provider's model list (settings) | That provider's `/models` address | Your API key, to authenticate | So you can pick a model |
-| Pro | `kigbjqunjqhiiblnlkof.supabase.co` (our server and sign-in), which passes AI requests to Anthropic | The same game content as above, plus your sign-in token | To run the AI for you and track your monthly limits. Game content isn't stored. |
-| Pro sign-in, subscribing, managing | Opens your browser at Google, GitHub, Supabase or Stripe | Nothing from your vault | Signing in and payments |
-
-Nothing from your vault is sent except the game content listed above, and only when you start an AI task. See the [privacy policy](https://www.ihaveagameidea.com/privacy/).
-
-**Telemetry and ads.** None. The plugin has no analytics, tracking or ads.
-
-**Files outside your vault.** None. The plugin only reads and writes inside your vault (by default in the `Games` folder).
-
-**Source code.** Fully open source under the [MIT license](LICENSE).
-
-## Development
-
-```bash
-npm install          # once, at the repo root
-npm test             # core tests
-npm run build        # type check + build packages/obsidian/main.js
-npm run dev          # watch build
-npm run release      # build, then copy the release files to release/ and sync the root manifest
-```
-
-This is a monorepo: a platform-free core plus the Obsidian plugin, and the Pro server.
-
-```
-packages/
-  core/       @ihagi/core: GDD layout, interview engine, doc tree, extract and regenerate,
-              linking, both-sides checks, AI providers, Pro sign-in. No platform code.
-  obsidian/   The Obsidian plugin: storage and HTTP adapters, side panel, commands, settings.
-server/       The Pro server (Supabase Edge Functions + Postgres). See server/README.md.
-```
-
-`packages/obsidian/manifest.json` is the source of truth for the version. `npm run release` copies it (and `versions.json`) to the repo root, where Obsidian's directory reads them.
-
-### Releasing a new version
-
-1. Bump the version: `npm run release -- --bump 1.0.1` (updates both manifests, `versions.json` and the package versions).
-2. Commit and push, then tag it with the exact version and no "v": `git tag 1.0.1 && git push --tags`.
-3. The GitHub Action builds the plugin and creates a draft release with `main.js`, `manifest.json` and `styles.css` attached. Review it and publish.
-
-   First time only, put the Action in place: `mkdir -p .github/workflows && mv scripts/github-release-workflow.yml .github/workflows/release.yml`
-
-To test locally, copy `release/main.js`, `release/manifest.json` and `release/styles.css` into `<vault>/.obsidian/plugins/i-have-a-game-idea/`.
-
-The interview follows `packages/core/src/spec/SKILL.md` and the layout in `gdd-v2.json`. To move to a new skill version, replace those two files and rebuild.
+[MIT](LICENSE). Building or contributing? See [DEVELOPMENT.md](DEVELOPMENT.md).
